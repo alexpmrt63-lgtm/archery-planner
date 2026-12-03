@@ -179,5 +179,10 @@ export function buildMealMail(meals) {
     + `?to=${encodeURIComponent(MEAL_RECIPIENTS.join(';'))}`
     + `&subject=${encodeURIComponent(MEAL_SUBJECT)}`
     + `&body=${encodeURIComponent(body)}`;
-  return { body, mailto, outlook };
+  // Application Outlook sur téléphone (iPhone, Android).
+  const outlookApp = 'ms-outlook://compose'
+    + `?to=${encodeURIComponent(MEAL_RECIPIENTS.join(','))}`
+    + `&subject=${encodeURIComponent(MEAL_SUBJECT)}`
+    + `&body=${encodeURIComponent(body)}`;
+  return { body, mailto, outlook, outlookApp };
 }
