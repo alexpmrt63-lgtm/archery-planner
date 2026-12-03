@@ -29,6 +29,10 @@ export function useOffHourMeals(archers, weekStart, refreshKey = 0) {
   return { meals, loading };
 }
 
+// Sur téléphone, l'application Outlook a son propre lien ; sur ordinateur, le lien
+// mail standard ouvre Outlook quand c'est la messagerie par défaut.
+const IS_PHONE = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
 const KIND = {
   dejeuner: { label: 'Déjeuner', cls: 'bg-amber-50 text-amber-700' },
   diner:    { label: 'Dîner',    cls: 'bg-indigo-50 text-indigo-700' },
@@ -37,6 +41,22 @@ const KIND = {
 export default function MealRequests({ weekStart, onWeekChange, meals, loading, compact = false }) {
   const [unchecked, setUnchecked] = useState(() => new Set());
   const [copied, setCopied] = useState(false);
+  const [appMissed, setAppMissed] = useState(false);
+
+  // Ouvre l'application Outlook en priorité. Si la page garde la main
+  // (aucune application ne s'est ouverte), on propose Outlook en ligne.
+  function openApp() {
+    setAppMissed(false);
+    let left = false;
+    const onLeave = () => { left = true; };
+    window.addEventListener('blur', onLeave, { once: true });
+    document.addEventListener('visibilitychange', onLeave, { once: true });
+    setTimeout(() => {
+      window.removeEventListener('blur', onLeave);
+      document.removeEventListener('visibilitychange', onLeave);
+      if (!left) setAppMissed(true);
+    }, 2000);
+  }
 
   useEffect(() => { setUnchecked(new Set()); }, [weekStart]);
 
@@ -131,19 +151,25 @@ export default function MealRequests({ weekStart, onWeekChange, meals, loading, 
           className="px-3 py-1.5 rounded-lg text-sm font-medium text-blue-700 border border-blue-200 hover:bg-blue-50 transition disabled:opacity-40">
           {copied ? 'Texte copié' : 'Copier le texte'}
         </button>
-        <a href={mail ? mail.mailto : undefined}
-          aria-disabled={!mail}
-          title="Ouvre l'application de messagerie de l'appareil (Outlook si c'est celle par défaut)"
-          className={`px-3 py-1.5 rounded-lg text-sm font-medium text-blue-700 border border-blue-200 hover:bg-blue-50 transition ${mail ? '' : 'opacity-40 pointer-events-none'}`}>
-          Autre messagerie
-        </a>
         <a href={mail ? mail.outlook : undefined}
           target="_blank" rel="noopener noreferrer"
+          aria-disabled={!mail}
+          className={`px-3 py-1.5 rounded-lg text-sm font-medium text-blue-700 border border-blue-200 hover:bg-blue-50 transition ${mail ? '' : 'opacity-40 pointer-events-none'}`}>
+          Outlook en ligne
+        </a>
+        <a href={mail ? (IS_PHONE ? mail.outlookApp : mail.mailto) : undefined}
+          onClick={openApp}
           aria-disabled={!mail}
           className={`px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition ${mail ? '' : 'opacity-40 pointer-events-none'}`}>
           ✉️ Ouvrir dans Outlook
         </a>
       </div>
+      {appMissed && mail && (
+        <p className="px-4 pb-3 text-xs text-amber-700">
+          Outlook ne s'est pas ouvert ?{' '}
+          <a href={mail.outlook} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Ouvrir Outlook en ligne</a>
+        </p>
+      )}
     </div>
   );
 
@@ -159,7 +185,7 @@ export default function MealRequests({ weekStart, onWeekChange, meals, loading, 
         {preview}
       </div>
       <p className="text-xs text-gray-400">
-        « Ouvrir dans Outlook » ouvre un nouveau message Outlook déjà rempli (connectez-vous à Outlook si besoin). Rien n'est envoyé tant que vous n'avez pas cliqué sur Envoyer.
+        « Ouvrir dans Outlook » ouvre l'application Outlook avec le message déjà rempli. « Outlook en ligne » ouvre la version web. Rien n'est envoyé tant que vous n'avez pas cliqué sur Envoyer.
       </p>
     </div>
   );
