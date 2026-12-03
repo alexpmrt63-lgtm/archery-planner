@@ -133,8 +133,15 @@ export default function MealRequests({ weekStart, onWeekChange, meals, loading, 
         </button>
         <a href={mail ? mail.mailto : undefined}
           aria-disabled={!mail}
+          title="Ouvre l'application de messagerie de l'appareil (Outlook si c'est celle par défaut)"
+          className={`px-3 py-1.5 rounded-lg text-sm font-medium text-blue-700 border border-blue-200 hover:bg-blue-50 transition ${mail ? '' : 'opacity-40 pointer-events-none'}`}>
+          Autre messagerie
+        </a>
+        <a href={mail ? mail.outlook : undefined}
+          target="_blank" rel="noopener noreferrer"
+          aria-disabled={!mail}
           className={`px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition ${mail ? '' : 'opacity-40 pointer-events-none'}`}>
-          ✉️ Ouvrir le mail
+          ✉️ Ouvrir dans Outlook
         </a>
       </div>
     </div>
@@ -152,7 +159,7 @@ export default function MealRequests({ weekStart, onWeekChange, meals, loading, 
         {preview}
       </div>
       <p className="text-xs text-gray-400">
-        « Ouvrir le mail » ouvre votre messagerie avec le message prêt. Rien n'est envoyé tant que vous n'avez pas cliqué sur Envoyer.
+        « Ouvrir dans Outlook » ouvre un nouveau message Outlook déjà rempli (connectez-vous à Outlook si besoin). Rien n'est envoyé tant que vous n'avez pas cliqué sur Envoyer.
       </p>
     </div>
   );

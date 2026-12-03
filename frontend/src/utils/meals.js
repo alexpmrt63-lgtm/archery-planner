@@ -95,9 +95,29 @@ export function offHourMeals(archer, weekStart, sessions) {
   }).sort((a, b) => a.date - b.date || a.start - b.start);
 }
 
+// Noms complets des archers du pôle, tels qu'ils doivent apparaître dans le mail.
+const FULL_NAMES = [
+  "Siham Er'rahmouni",
+  'Alexis Renaudineau',
+  'Lena Seychal',
+  'Pierre Mouton',
+  'Baptiste Bellot',
+  'Alex Pomarat',
+];
+
+// Retrouve le nom complet à partir du nom enregistré dans l'app
+// (nom complet, ou seulement le prénom).
+function fullName(name) {
+  const n = normalize(name);
+  const first = n.split(/\s+/)[0];
+  return FULL_NAMES.find(f => normalize(f) === n)
+    || FULL_NAMES.find(f => normalize(f).split(/\s+/)[0] === first)
+    || name;
+}
+
 // « Alex Pomarat » → « Alex POMARAT »
 export function displayName(name) {
-  const parts = (name || '').trim().split(/\s+/);
+  const parts = fullName((name || '').trim()).split(/\s+/);
   if (parts.length < 2) return name || '';
   return `${parts[0]} ${parts.slice(1).join(' ').toUpperCase()}`;
 }
@@ -154,5 +174,10 @@ export function buildMealMail(meals) {
   const mailto = `mailto:${MEAL_RECIPIENTS.join(',')}`
     + `?subject=${encodeURIComponent(MEAL_SUBJECT)}`
     + `&body=${encodeURIComponent(body)}`;
-  return { body, mailto };
+  // Outlook (Microsoft 365, version web) : nouveau message déjà rempli.
+  const outlook = 'https://outlook.office.com/mail/deeplink/compose'
+    + `?to=${encodeURIComponent(MEAL_RECIPIENTS.join(';'))}`
+    + `&subject=${encodeURIComponent(MEAL_SUBJECT)}`
+    + `&body=${encodeURIComponent(body)}`;
+  return { body, mailto, outlook };
 }
