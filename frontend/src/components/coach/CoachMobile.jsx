@@ -8,6 +8,7 @@ import GroupChat from '../shared/GroupChat.jsx';
 import DocumentsSpace from '../shared/DocumentsSpace.jsx';
 import WelcomeScreen from '../shared/WelcomeScreen.jsx';
 import MobileAddSheet from './MobileAddSheet.jsx';
+import MealRequests from './MealRequests.jsx';
 
 // Vue coach sur téléphone uniquement (moins de 768 px).
 // Reprend les couleurs et composants de la version ordinateur ;
@@ -28,6 +29,7 @@ export default function CoachMobile({
   loading, archerComment,
   onAddTraining, onViewSession, onShare,
   seasonEvents, seasonError, weekEvents = [], onAddEvent, onEditEvent,
+  mealWeek, setMealWeek, offMeals = [], mealsLoading, archerOffMeals = [], openMeals,
 }) {
   const [day, setDay] = useState(null);
   const [planningView, setPlanningView] = useState('jour');
@@ -70,6 +72,21 @@ export default function CoachMobile({
         </header>
         <div className="flex-1 overflow-hidden">
           <DocumentsSpace currentUser={user} compact />
+        </div>
+      </div>
+    );
+  }
+
+  // ── Repas décalés ──────────────────────────────────────────────────────────
+  if (activeTab === 'repas') {
+    return (
+      <div className="flex flex-col bg-gray-50" style={{ height: '100dvh' }}>
+        <header className="bg-white border-b border-gray-200 px-2 py-2 flex items-center gap-1 shrink-0">
+          <button onClick={() => setActiveTab('planning')} aria-label="Retour" className="w-11 h-11 flex items-center justify-center text-2xl text-gray-500">‹</button>
+          <h1 className="font-bold text-gray-900">🍽️ Repas décalés</h1>
+        </header>
+        <div className="flex-1 overflow-y-auto" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <MealRequests weekStart={mealWeek} onWeekChange={setMealWeek} meals={offMeals} loading={mealsLoading} compact />
         </div>
       </div>
     );
@@ -142,6 +159,16 @@ export default function CoachMobile({
             <span className="text-base leading-none">📁</span>
             Documents
           </button>
+          <button
+            onClick={() => openMeals?.()}
+            className="flex items-center gap-2 text-sm px-3 py-2.5 rounded-lg text-blue-200 hover:text-white hover:bg-blue-800"
+          >
+            <span className="text-base leading-none">🍽️</span>
+            Repas décalés
+            {offMeals.length > 0 && (
+              <span className="bg-red-500 text-white rounded-full px-1.5 text-[10px] font-semibold">{offMeals.length}</span>
+            )}
+          </button>
           <button onClick={logout} className="ml-auto text-sm text-blue-400 hover:text-white px-2 py-2.5">
             Se déconnecter
           </button>
@@ -202,6 +229,16 @@ export default function CoachMobile({
 
       {activeTab === 'planning' && (
         <div className="flex-1 overflow-y-auto p-4 pb-28 relative">
+          {archerOffMeals.length > 0 && (
+            <button onClick={() => openMeals?.(weekStart)}
+              className="mb-4 w-full flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left text-sm">
+              <span className="text-lg shrink-0">🍽️</span>
+              <span className="text-amber-900 flex-1">
+                <strong>{archerOffMeals.length} repas</strong> hors des heures du self cette semaine.
+                <span className="block text-xs font-semibold text-amber-700 mt-0.5">Préparer la demande ›</span>
+              </span>
+            </button>
+          )}
           {archerComment && (
             <div className="mb-4 flex gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
               <span className="text-lg shrink-0">💬</span>

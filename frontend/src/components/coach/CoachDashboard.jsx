@@ -22,6 +22,8 @@ import SeasonYearView from '../shared/SeasonYearView.jsx';
 import SeasonEventModal from './SeasonEventModal.jsx';
 import SeasonImportModal from './SeasonImportModal.jsx';
 import { eventsInWeek } from '../../utils/season.js';
+import MealRequests, { useOffHourMeals } from './MealRequests.jsx';
+import { offHourMeals } from '../../utils/meals.js';
 
 const DESKTOP_VIEW_KEY = 'desktop-planning-view';
 function readDesktopView() {
@@ -87,6 +89,17 @@ export default function CoachDashboard() {
   useEffect(() => { loadSeason(selectedArcher); }, [selectedArcher, loadSeason]);
 
   const weekEvents = eventsInWeek(seasonEvents, weekStart);
+
+  // ── Repas décalés : blocs « Déjeuner » / « Dîner » hors heures du self ──
+  const [mealWeek, setMealWeek]       = useState(format(startOfISOWeek(new Date()), 'yyyy-MM-dd'));
+  const [mealRefresh, setMealRefresh] = useState(0);
+  const { meals: offMeals, loading: mealsLoading } = useOffHourMeals(archers, mealWeek, mealRefresh);
+  const archerOffMeals = selectedArcher ? offHourMeals(selectedArcher, weekStart, trainingSessions) : [];
+  function openMeals(week) {
+    if (week) setMealWeek(week);
+    setMealRefresh(n => n + 1);
+    setActiveTab('repas');
+  }
 
   async function saveEvent(form, scope) {
     const current = eventModal?.event;
@@ -387,6 +400,12 @@ export default function CoachDashboard() {
           weekEvents={weekEvents}
           onAddEvent={() => setEventModal({ event: null })}
           onEditEvent={ev => setEventModal({ event: ev })}
+          mealWeek={mealWeek}
+          setMealWeek={setMealWeek}
+          offMeals={offMeals}
+          mealsLoading={mealsLoading}
+          archerOffMeals={archerOffMeals}
+          openMeals={openMeals}
         />
 
         {shareOpen && selectedArcher && (
@@ -525,6 +544,21 @@ export default function CoachDashboard() {
             <span className="text-base leading-none shrink-0">📁</span>
             {sidebarOpen && 'Documents'}
           </button>
+          {/* Repas décalés */}
+          <button
+            onClick={() => openMeals()}
+            className={`w-full flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg transition ${
+              activeTab === 'repas'
+                ? 'bg-blue-700 text-white font-semibold'
+                : 'text-blue-400 hover:text-white hover:bg-blue-800'
+            }`}
+          >
+            <span className="text-base leading-none shrink-0">🍽️</span>
+            {sidebarOpen && 'Repas décalés'}
+            {offMeals.length > 0 && (
+              <span className="ml-auto bg-red-500 text-white rounded-full px-1.5 text-[10px] font-semibold">{offMeals.length}</span>
+            )}
+          </button>
           <button onClick={logout} className="text-xs text-blue-400 hover:text-white transition block">
             {sidebarOpen ? 'Se déconnecter' : '⎋'}
           </button>
@@ -537,6 +571,8 @@ export default function CoachDashboard() {
           <div className="flex items-center gap-3">
             {activeTab === 'documents'
               ? <h1 className="font-bold text-gray-900">📁 Documents du pôle</h1>
+              : activeTab === 'repas'
+              ? <h1 className="font-bold text-gray-900">🍽️ Repas décalés</h1>
               : selectedArcher
               ? <h1 className="font-bold text-gray-900">{selectedArcher.name}</h1>
               : <h1 className="font-bold text-gray-400">Sélectionnez un archer</h1>
@@ -588,6 +624,11 @@ export default function CoachDashboard() {
             /* ── Documents du pôle (indépendant de l'archer sélectionné) ── */
             <div className="flex-1 overflow-hidden">
               <DocumentsSpace currentUser={user} />
+            </div>
+          ) : activeTab === 'repas' ? (
+            /* ── Repas décalés (tout l'effectif) ── */
+            <div className="flex-1 overflow-y-auto bg-gray-50">
+              <MealRequests weekStart={mealWeek} onWeekChange={setMealWeek} meals={offMeals} loading={mealsLoading} />
             </div>
           ) : selectedArcher ? (
             <>
@@ -657,6 +698,18 @@ export default function CoachDashboard() {
                           </button>
                         ))}
                       </div>
+                      {archerOffMeals.length > 0 && (
+                        <div className="mb-4 flex flex-wrap items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 text-sm">
+                          <span className="text-lg">🍽️</span>
+                          <span className="text-amber-900 flex-1 min-w-[200px]">
+                            Cette semaine, <strong>{archerOffMeals.length} repas</strong> de {selectedArcher.name} {archerOffMeals.length > 1 ? 'sont placés' : 'est placé'} en dehors des heures du self.
+                          </span>
+                          <button onClick={() => openMeals(weekStart)}
+                            className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition">
+                            Préparer la demande
+                          </button>
+                        </div>
+                      )}
                       {/* Commentaire de l'archer pour cette semaine */}
                       {archerComment && (
                         <div className="mb-4 flex gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
